@@ -4,6 +4,8 @@ import {
   AlertTriangle,
   Award,
   Ban,
+  Check,
+  Copy,
   ExternalLink,
   Lock,
   PlusCircle,
@@ -61,7 +63,6 @@ export function AdminOrganizerTab({
   onRecordActivity,
   onNotify,
 }: AdminOrganizerTabProps) {
-  // Formulário de criação de evento (Admin)
   const [eventName, setEventName] = useState("");
   const [eventDescription, setEventDescription] = useState("");
   const [eventDate, setEventDate] = useState("");
@@ -69,11 +70,9 @@ export function AdminOrganizerTab({
   const [organizerAddress, setOrganizerAddress] = useState("");
   const [creatingEvent, setCreatingEvent] = useState(false);
 
-  // Gerenciamento de admins (Owner)
   const [adminInput, setAdminInput] = useState("");
   const [updatingAdmin, setUpdatingAdmin] = useState(false);
 
-  // Gestão de eventos do Organizador
   const myEvents = useMemo(() => {
     if (!account) return [];
     return events.filter((ev) => ev.organizer.toLowerCase() === account.toLowerCase());
@@ -85,25 +84,21 @@ export function AdminOrganizerTab({
     [myEvents, selectedEventAddress]
   );
 
-  // Emissão individual
   const [recipientAddr, setRecipientAddr] = useState("");
   const [recipientName, setRecipientName] = useState("");
   const [issuingSingle, setIssuingSingle] = useState(false);
 
-  // Emissão em lote
   const [batchText, setBatchText] = useState("");
   const [issuingBatch, setIssuingBatch] = useState(false);
 
-  // Lista de certificados emitidos no evento selecionado
   const [certificates, setCertificates] = useState<IssuedCertificateItem[]>([]);
   const [loadingCerts, setLoadingCerts] = useState(false);
+  const [copiedRecipient, setCopiedRecipient] = useState<string | null>(null);
 
-  // Revogação
   const [revokingRecipient, setRevokingRecipient] = useState<string | null>(null);
   const [revocationReason, setRevocationReason] = useState("");
   const [submittingRevoke, setSubmittingRevoke] = useState(false);
 
-  // Encerramento do evento
   const [confirmingClose, setConfirmingClose] = useState(false);
   const [closingEvent, setClosingEvent] = useState(false);
 
@@ -138,21 +133,43 @@ export function AdminOrganizerTab({
     void loadSelectedEventCertificates();
   }, [loadSelectedEventCertificates, selectedEvent?.totalIssued, selectedEvent?.isActive]);
 
+  const handleCopyParticipantLink = async (recipient: string) => {
+    if (!selectedEvent) return;
+    const url = new URL(window.location.origin + window.location.pathname);
+    url.searchParams.set("event", selectedEvent.address);
+    url.searchParams.set("participant", recipient);
+
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      setCopiedRecipient(recipient);
+      onNotify(
+        "Link de validação copiado",
+        "Abra em aba anônima ou envie ao participante para validar sem carteira.",
+        "success"
+      );
+      setTimeout(() => {
+        setCopiedRecipient((prev) => (prev === recipient ? null : prev));
+      }, 2500);
+    } catch {
+      onNotify("Não foi possível copiar", "Permita acesso à área de transferência.", "warning");
+    }
+  };
+
   if (!account) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <Wallet className="mx-auto h-10 w-10 text-ufes-600" />
-        <h2 className="mt-3 text-lg font-semibold text-slate-900">
+      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-none">
+        <Wallet className="mx-auto h-10 w-10 text-ufes-600 dark:text-ufes-400" />
+        <h2 className="mt-3 text-lg font-semibold text-slate-900 dark:text-slate-100">
           Conecte sua carteira MetaMask
         </h2>
-        <p className="mx-auto mt-1 max-w-md text-sm text-slate-600">
+        <p className="mx-auto mt-1 max-w-md text-sm text-slate-600 dark:text-slate-400">
           O painel administrativo e de organização exige assinatura de transações na rede de teste
           Ethereum Sepolia.
         </p>
         <button
           type="button"
           onClick={onConnectWallet}
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-ufes-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ufes-700"
+          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-ufes-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ufes-700 dark:bg-ufes-500 dark:hover:bg-ufes-600"
         >
           <Wallet className="h-4 w-4" />
           Conectar MetaMask
@@ -163,10 +180,12 @@ export function AdminOrganizerTab({
 
   if (!isSepolia) {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center shadow-sm">
-        <AlertTriangle className="mx-auto h-10 w-10 text-amber-600" />
-        <h2 className="mt-3 text-lg font-semibold text-amber-950">Rede incorreta na MetaMask</h2>
-        <p className="mx-auto mt-1 max-w-md text-sm text-amber-800">
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center shadow-sm dark:border-amber-500/30 dark:bg-amber-500/10 dark:shadow-none">
+        <AlertTriangle className="mx-auto h-10 w-10 text-amber-600 dark:text-amber-400" />
+        <h2 className="mt-3 text-lg font-semibold text-amber-950 dark:text-amber-200">
+          Rede incorreta na MetaMask
+        </h2>
+        <p className="mx-auto mt-1 max-w-md text-sm text-amber-800 dark:text-amber-300/90">
           Para criar eventos ou gerenciar certificados, altere sua carteira para a rede{" "}
           <strong>Ethereum Sepolia</strong>.
         </p>
@@ -183,7 +202,7 @@ export function AdminOrganizerTab({
 
   if (!isFactoryConfigured()) {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
         Configure <code className="font-mono font-semibold">VITE_FACTORY_ADDRESS</code> em{" "}
         <code className="font-mono">frontend/.env</code> para habilitar as ações administrativas.
       </div>
@@ -221,7 +240,11 @@ export function AdminOrganizerTab({
         BigInt(hours),
         targetOrganizer
       );
-      onNotify("Transação enviada", "Aguardando confirmação da criação do evento na Sepolia...", "info");
+      onNotify(
+        "Transação enviada",
+        "Aguardando confirmação da criação do evento na Sepolia...",
+        "info"
+      );
       const receipt = await tx.wait();
 
       let createdEventAddress = "";
@@ -347,7 +370,11 @@ export function AdminOrganizerTab({
       .filter((line) => line.length > 0);
 
     if (lines.length === 0) {
-      onNotify("Lista vazia", "Informe ao menos uma linha no formato: 0xEndereco, Nome Completo", "warning");
+      onNotify(
+        "Lista vazia",
+        "Informe ao menos uma linha no formato: 0xEndereco, Nome Completo",
+        "warning"
+      );
       return;
     }
 
@@ -486,41 +513,48 @@ export function AdminOrganizerTab({
     }
   };
 
+  const inputClass =
+    "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-ufes-500 focus:outline-none focus:ring-2 focus:ring-ufes-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-ufes-400";
+
   return (
     <div className="space-y-8">
       {!isAdmin && myEvents.length === 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <Shield className="mx-auto h-9 w-9 text-slate-400" />
-          <h2 className="mt-3 text-base font-semibold text-slate-900">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-none">
+          <Shield className="mx-auto h-9 w-9 text-slate-400 dark:text-slate-500" />
+          <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-slate-100">
             Nenhum papel administrativo ou de organizador encontrado
           </h2>
-          <p className="mx-auto mt-1 max-w-lg text-sm text-slate-600">
-            A carteira conectada (<code className="font-mono text-xs">{shortenAddress(account)}</code>)
-            não é administradora da Factory nem organizadora de nenhum evento cadastrado. Você ainda
-            pode validar qualquer certificado na primeira aba.
+          <p className="mx-auto mt-1 max-w-lg text-sm text-slate-600 dark:text-slate-400">
+            A carteira conectada (
+            <code className="font-mono text-xs">{shortenAddress(account)}</code>) não é
+            administradora da Factory nem organizadora de nenhum evento cadastrado. Você ainda pode
+            validar qualquer certificado na primeira aba.
           </p>
         </div>
       )}
 
       {isAdmin && (
         <section className="space-y-6">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-none">
             <div className="mb-5 flex items-center gap-2">
-              <PlusCircle className="h-5 w-5 text-ufes-600" />
+              <PlusCircle className="h-5 w-5 text-ufes-600 dark:text-ufes-400" />
               <div>
-                <h2 className="text-lg font-semibold text-slate-900">
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
                   Criar Novo Evento Acadêmico
                 </h2>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   Instancia um novo contrato filho{" "}
-                  <code className="rounded bg-slate-100 px-1">EventCertificate</code> via Factory.
+                  <code className="rounded bg-slate-100 px-1 dark:bg-slate-800 dark:text-slate-200">
+                    EventCertificate
+                  </code>{" "}
+                  via Factory.
                 </p>
               </div>
             </div>
 
             <form onSubmit={handleCreateEvent} className="grid gap-4 md:grid-cols-2">
               <div className="md:col-span-2">
-                <label className="mb-1 block text-sm font-medium text-slate-700">
+                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
                   Nome do Evento
                 </label>
                 <input
@@ -529,35 +563,37 @@ export function AdminOrganizerTab({
                   placeholder="Ex.: Semana da Computação UFES 2026"
                   value={eventName}
                   onChange={(e) => setEventName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-ufes-500 focus:outline-none focus:ring-2 focus:ring-ufes-500/20"
+                  className={inputClass}
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-1 block text-sm font-medium text-slate-700">Descrição</label>
+                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Descrição
+                </label>
                 <textarea
                   rows={2}
                   placeholder="Resumo do evento, departamento ou conteúdo programático"
                   value={eventDescription}
                   onChange={(e) => setEventDescription(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-ufes-500 focus:outline-none focus:ring-2 focus:ring-ufes-500/20"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
+                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
                   Data do Evento
                 </label>
                 <input
                   type="date"
                   value={eventDate}
                   onChange={(e) => setEventDate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-ufes-500 focus:outline-none focus:ring-2 focus:ring-ufes-500/20"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
+                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
                   Carga Horária (horas)
                 </label>
                 <input
@@ -566,19 +602,19 @@ export function AdminOrganizerTab({
                   required
                   value={workloadHours}
                   onChange={(e) => setWorkloadHours(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-ufes-500 focus:outline-none focus:ring-2 focus:ring-ufes-500/20"
+                  className={inputClass}
                 />
               </div>
 
               <div className="md:col-span-2">
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="text-sm font-medium text-slate-700">
+                  <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
                     Carteira do Organizador
                   </label>
                   <button
                     type="button"
                     onClick={() => setOrganizerAddress(account)}
-                    className="text-xs font-medium text-ufes-700 hover:underline"
+                    className="text-xs font-medium text-ufes-700 hover:underline dark:text-ufes-400"
                   >
                     Usar minha carteira
                   </button>
@@ -588,7 +624,7 @@ export function AdminOrganizerTab({
                   placeholder={account}
                   value={organizerAddress}
                   onChange={(e) => setOrganizerAddress(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-sm focus:border-ufes-500 focus:outline-none focus:ring-2 focus:ring-ufes-500/20"
+                  className={`${inputClass} font-mono`}
                 />
               </div>
 
@@ -596,7 +632,7 @@ export function AdminOrganizerTab({
                 <button
                   type="submit"
                   disabled={creatingEvent}
-                  className="inline-flex items-center gap-2 rounded-xl bg-ufes-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ufes-700 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-xl bg-ufes-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ufes-700 disabled:opacity-50 dark:bg-ufes-500 dark:hover:bg-ufes-600"
                 >
                   <PlusCircle className="h-4 w-4" />
                   {creatingEvent ? "Criando evento..." : "Criar Evento na Sepolia"}
@@ -606,14 +642,14 @@ export function AdminOrganizerTab({
           </div>
 
           {isOwner && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-none">
               <div className="mb-4 flex items-center gap-2">
-                <Shield className="h-5 w-5 text-ufes-600" />
+                <Shield className="h-5 w-5 text-ufes-600 dark:text-ufes-400" />
                 <div>
-                  <h3 className="text-base font-semibold text-slate-900">
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                     Gerenciar Administradores (Proprietário)
                   </h3>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
                     Autorize ou remova carteiras com permissão para criar novos eventos na Factory.
                   </p>
                 </div>
@@ -625,7 +661,7 @@ export function AdminOrganizerTab({
                   placeholder="0x... carteira do administrador"
                   value={adminInput}
                   onChange={(e) => setAdminInput(e.target.value)}
-                  className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-sm focus:border-ufes-500 focus:outline-none focus:ring-2 focus:ring-ufes-500/20"
+                  className={`${inputClass} flex-1 font-mono`}
                 />
                 <button
                   type="button"
@@ -640,7 +676,7 @@ export function AdminOrganizerTab({
                   type="button"
                   disabled={updatingAdmin}
                   onClick={() => void handleUpdateAdmin("remove")}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
                 >
                   <UserMinus className="h-4 w-4" />
                   Remover Admin
@@ -652,15 +688,15 @@ export function AdminOrganizerTab({
       )}
 
       {myEvents.length > 0 && (
-        <section className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+        <section className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-none">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-ufes-600" />
+              <Award className="h-5 w-5 text-ufes-600 dark:text-ufes-400" />
               <div>
-                <h2 className="text-lg font-semibold text-slate-900">
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
                   Meus Eventos como Organizador ({myEvents.length})
                 </h2>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   Emita certificados individualmente ou em lote, revogue enquanto ativo ou encerre o
                   evento.
                 </p>
@@ -675,7 +711,7 @@ export function AdminOrganizerTab({
                   setConfirmingClose(false);
                   setRevokingRecipient(null);
                 }}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-ufes-500 focus:outline-none focus:ring-2 focus:ring-ufes-500/20"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-ufes-500 focus:outline-none focus:ring-2 focus:ring-ufes-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               >
                 {myEvents.map((ev) => (
                   <option key={ev.address} value={ev.address}>
@@ -688,21 +724,23 @@ export function AdminOrganizerTab({
 
           {selectedEvent && (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4 dark:border dark:border-slate-800 dark:bg-slate-950/70">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-semibold text-slate-900">{selectedEvent.name}</h3>
+                    <h3 className="font-semibold text-slate-900 dark:text-slate-100">
+                      {selectedEvent.name}
+                    </h3>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                         selectedEvent.isActive
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-slate-200 text-slate-700"
+                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
+                          : "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
                       }`}
                     >
                       {selectedEvent.isActive ? "Ativo" : "Encerrado (Irrevogável)"}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-xs text-slate-600">
+                  <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                     {selectedEvent.eventDate} • {selectedEvent.workloadHours}h •{" "}
                     {selectedEvent.totalIssued} certificado(s) emitido(s)
                   </p>
@@ -713,7 +751,7 @@ export function AdminOrganizerTab({
                     href={etherscanAddressUrl(selectedEvent.address)}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
                   >
                     Contrato na Sepolia
                     <ExternalLink className="h-3 w-3" />
@@ -722,7 +760,7 @@ export function AdminOrganizerTab({
                     <button
                       type="button"
                       onClick={() => setConfirmingClose(true)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
                     >
                       <Lock className="h-3.5 w-3.5" />
                       Encerrar Evento
@@ -732,14 +770,14 @@ export function AdminOrganizerTab({
               </div>
 
               {confirmingClose && selectedEvent.isActive && (
-                <div className="rounded-xl border border-rose-300 bg-rose-50 p-4">
+                <div className="rounded-xl border border-rose-300 bg-rose-50 p-4 dark:border-rose-500/30 dark:bg-rose-500/10">
                   <div className="flex items-start gap-3">
-                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
+                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
                     <div className="flex-1">
-                      <p className="text-sm font-semibold text-rose-950">
+                      <p className="text-sm font-semibold text-rose-950 dark:text-rose-200">
                         Atenção: ação irreversível
                       </p>
-                      <p className="mt-1 text-xs text-rose-800">
+                      <p className="mt-1 text-xs text-rose-800 dark:text-rose-300/90">
                         Ao encerrar este evento, não será mais possível emitir novos certificados nem
                         revogar certificados já emitidos — todos os certificados ativos se tornarão
                         permanentemente irrevogáveis.
@@ -757,7 +795,7 @@ export function AdminOrganizerTab({
                           type="button"
                           disabled={closingEvent}
                           onClick={() => setConfirmingClose(false)}
-                          className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
                         >
                           Cancelar
                         </button>
@@ -771,11 +809,13 @@ export function AdminOrganizerTab({
                 <div className="grid gap-6 lg:grid-cols-2">
                   <form
                     onSubmit={handleIssueSingle}
-                    className="space-y-3 rounded-xl border border-slate-200 p-4"
+                    className="space-y-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800 dark:bg-slate-950/50"
                   >
-                    <h4 className="text-sm font-semibold text-slate-900">Emissão Individual</h4>
+                    <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      Emissão Individual
+                    </h4>
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-700">
+                      <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                         Carteira do Participante
                       </label>
                       <input
@@ -784,11 +824,11 @@ export function AdminOrganizerTab({
                         placeholder="0x..."
                         value={recipientAddr}
                         onChange={(e) => setRecipientAddr(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs focus:border-ufes-500 focus:outline-none focus:ring-2 focus:ring-ufes-500/20"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-ufes-500 focus:outline-none focus:ring-2 focus:ring-ufes-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-700">
+                      <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                         Nome Completo
                       </label>
                       <input
@@ -797,13 +837,13 @@ export function AdminOrganizerTab({
                         placeholder="Ex.: Maria Clara Oliveira"
                         value={recipientName}
                         onChange={(e) => setRecipientName(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-ufes-500 focus:outline-none focus:ring-2 focus:ring-ufes-500/20"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-ufes-500 focus:outline-none focus:ring-2 focus:ring-ufes-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={issuingSingle}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-ufes-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-ufes-700 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-ufes-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-ufes-700 disabled:opacity-50 dark:bg-ufes-500 dark:hover:bg-ufes-600"
                     >
                       <Award className="h-3.5 w-3.5" />
                       {issuingSingle ? "Emitindo..." : "Emitir Certificado"}
@@ -812,25 +852,29 @@ export function AdminOrganizerTab({
 
                   <form
                     onSubmit={handleIssueBatch}
-                    className="space-y-3 rounded-xl border border-slate-200 p-4"
+                    className="space-y-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800 dark:bg-slate-950/50"
                   >
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-semibold text-slate-900">Emissão em Lote</h4>
-                      <span className="text-[11px] text-slate-500">
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        Emissão em Lote
+                      </h4>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
                         1 por linha: <code>0xEndereco, Nome Completo</code>
                       </span>
                     </div>
                     <textarea
                       rows={4}
-                      placeholder={"0x1111...aaaa, Ana Paula Silva\n0x2222...bbbb, Carlos Eduardo Lima"}
+                      placeholder={
+                        "0x1111...aaaa, Ana Paula Silva\n0x2222...bbbb, Carlos Eduardo Lima"
+                      }
                       value={batchText}
                       onChange={(e) => setBatchText(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs focus:border-ufes-500 focus:outline-none focus:ring-2 focus:ring-ufes-500/20"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-ufes-500 focus:outline-none focus:ring-2 focus:ring-ufes-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
                     />
                     <button
                       type="submit"
                       disabled={issuingBatch}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-ufes-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-ufes-700 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-ufes-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-ufes-700 disabled:opacity-50 dark:bg-ufes-500 dark:hover:bg-ufes-600"
                     >
                       <Users className="h-3.5 w-3.5" />
                       {issuingBatch ? "Emitindo lote..." : "Emitir em Lote"}
@@ -841,14 +885,14 @@ export function AdminOrganizerTab({
 
               <div>
                 <div className="mb-3 flex items-center justify-between">
-                  <h4 className="text-sm font-semibold text-slate-900">
+                  <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     Participantes Certificados ({certificates.length})
                   </h4>
                   <button
                     type="button"
                     onClick={() => void loadSelectedEventCertificates()}
                     disabled={loadingCerts}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${loadingCerts ? "animate-spin" : ""}`} />
                     Atualizar lista
@@ -856,99 +900,123 @@ export function AdminOrganizerTab({
                 </div>
 
                 {loadingCerts && certificates.length === 0 ? (
-                  <p className="rounded-xl border border-slate-200 p-4 text-center text-xs text-slate-500">
+                  <p className="rounded-xl border border-slate-200 p-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
                     Carregando certificados emitidos...
                   </p>
                 ) : certificates.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500">
+                  <p className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
                     Nenhum certificado emitido ainda para este evento.
                   </p>
                 ) : (
-                  <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 text-slate-600">
+                      <thead className="bg-slate-50 text-slate-600 dark:bg-slate-950/80 dark:text-slate-400">
                         <tr>
                           <th className="px-4 py-2.5 font-semibold">Participante</th>
                           <th className="px-4 py-2.5 font-semibold">Carteira</th>
                           <th className="px-4 py-2.5 font-semibold">Emissão</th>
                           <th className="px-4 py-2.5 font-semibold">Status</th>
-                          <th className="px-4 py-2.5 text-right font-semibold">Ação</th>
+                          <th className="px-4 py-2.5 text-right font-semibold">Ações</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {certificates.map((cert) => (
-                          <tr key={cert.recipient} className="bg-white">
-                            <td className="px-4 py-3 font-medium text-slate-900">
+                          <tr
+                            key={cert.recipient}
+                            className="bg-white dark:bg-slate-900/70"
+                          >
+                            <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
                               {cert.recipientName}
                               {!cert.isValid && cert.revocationReason && (
-                                <p className="mt-0.5 text-[11px] font-normal text-amber-700">
+                                <p className="mt-0.5 text-[11px] font-normal text-amber-700 dark:text-amber-300">
                                   Motivo: {cert.revocationReason}
                                 </p>
                               )}
                             </td>
-                            <td className="px-4 py-3 font-mono text-slate-600" title={cert.recipient}>
+                            <td
+                              className="px-4 py-3 font-mono text-slate-600 dark:text-slate-400"
+                              title={cert.recipient}
+                            >
                               {shortenAddress(cert.recipient)}
                             </td>
-                            <td className="px-4 py-3 text-slate-600">
+                            <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
                               {formatTimestamp(cert.issuedAt)}
                             </td>
                             <td className="px-4 py-3">
                               <span
                                 className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                                   cert.isValid
-                                    ? "bg-emerald-100 text-emerald-800"
-                                    : "bg-amber-100 text-amber-800"
+                                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
+                                    : "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"
                                 }`}
                               >
                                 {cert.isValid ? "Válido" : "Revogado"}
                               </span>
                             </td>
                             <td className="px-4 py-3 text-right">
-                              {cert.isValid && selectedEvent.isActive ? (
-                                revokingRecipient === cert.recipient ? (
-                                  <div className="flex flex-col items-end gap-1.5 sm:flex-row sm:justify-end">
-                                    <input
-                                      type="text"
-                                      placeholder="Motivo da revogação"
-                                      value={revocationReason}
-                                      onChange={(e) => setRevocationReason(e.target.value)}
-                                      className="w-44 rounded-lg border border-slate-300 px-2 py-1 text-xs"
-                                    />
-                                    <button
-                                      type="button"
-                                      disabled={submittingRevoke}
-                                      onClick={() => void handleConfirmRevoke()}
-                                      className="rounded-lg bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
-                                    >
-                                      Confirmar
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={submittingRevoke}
-                                      onClick={() => {
-                                        setRevokingRecipient(null);
-                                        setRevocationReason("");
-                                      }}
-                                      className="rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-600"
-                                    >
-                                      Cancelar
-                                    </button>
-                                  </div>
-                                ) : (
+                              {revokingRecipient === cert.recipient ? (
+                                <div className="flex flex-col items-end gap-1.5 sm:flex-row sm:justify-end">
+                                  <input
+                                    type="text"
+                                    placeholder="Motivo da revogação"
+                                    value={revocationReason}
+                                    onChange={(e) => setRevocationReason(e.target.value)}
+                                    className="w-44 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                                  />
                                   <button
                                     type="button"
+                                    disabled={submittingRevoke}
+                                    onClick={() => void handleConfirmRevoke()}
+                                    className="rounded-lg bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+                                  >
+                                    Confirmar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={submittingRevoke}
                                     onClick={() => {
-                                      setRevokingRecipient(cert.recipient);
+                                      setRevokingRecipient(null);
                                       setRevocationReason("");
                                     }}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                                    className="rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-600 dark:border-slate-700 dark:text-slate-300"
                                   >
-                                    <Ban className="h-3.5 w-3.5" />
-                                    Revogar
+                                    Cancelar
                                   </button>
-                                )
+                                </div>
                               ) : (
-                                <span className="text-slate-400">—</span>
+                                <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleCopyParticipantLink(cert.recipient)}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                                    title="Copiar link direto de validação"
+                                  >
+                                    {copiedRecipient === cert.recipient ? (
+                                      <>
+                                        <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                                        Copiado
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Copy className="h-3.5 w-3.5" />
+                                        Copiar Link
+                                      </>
+                                    )}
+                                  </button>
+                                  {cert.isValid && selectedEvent.isActive && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setRevokingRecipient(cert.recipient);
+                                        setRevocationReason("");
+                                      }}
+                                      className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25"
+                                    >
+                                      <Ban className="h-3.5 w-3.5" />
+                                      Revogar
+                                    </button>
+                                  )}
+                                </div>
                               )}
                             </td>
                           </tr>

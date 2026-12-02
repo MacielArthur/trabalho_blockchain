@@ -4,8 +4,10 @@ import {
   AlertTriangle,
   Award,
   ExternalLink,
+  Moon,
   Search,
   Settings,
+  Sun,
   Wallet,
 } from "lucide-react";
 import { AdminOrganizerTab } from "./components/AdminOrganizerTab";
@@ -28,24 +30,28 @@ import {
 import type { ActivityItem, EventSummary, ToastMessage } from "./types/contracts";
 
 type TabKey = "validate" | "events" | "panel";
+type ThemeMode = "dark" | "light";
+
+function getInitialTheme(): ThemeMode {
+  const saved = localStorage.getItem("ufesproof-theme");
+  return saved === "light" ? "light" : "dark";
+}
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabKey>("validate");
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
 
-  // Estado da carteira
   const [account, setAccount] = useState<string | null>(null);
   const [chainId, setChainId] = useState<bigint | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
 
-  // Eventos e Feed em tempo real
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [loadingEvents, setLoadingEvents] = useState(false);
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
-  // Parâmetros para aba Validar (incluindo deep-link via URL)
   const [preselectedEvent, setPreselectedEvent] = useState<string>("");
   const [initialParticipant, setInitialParticipant] = useState<string>("");
   const [autoValidateTrigger, setAutoValidateTrigger] = useState(0);
@@ -53,6 +59,20 @@ export function App() {
   const seenActivityKeysRef = useRef<Set<string>>(new Set());
 
   const isSepolia = chainId === SEPOLIA_CHAIN_ID;
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === "dark") {
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
+    }
+    localStorage.setItem("ufesproof-theme", theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  };
 
   const isOrganizer = useMemo(() => {
     if (!account) return false;
@@ -94,7 +114,6 @@ export function App() {
     }
   }, [notify]);
 
-  // Lê parâmetros da URL (?event=0x...&participant=0x...) na carga inicial
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const eventParam = params.get("event")?.trim() || "";
@@ -116,7 +135,6 @@ export function App() {
     void loadEvents();
   }, [loadEvents]);
 
-  // Carrega papéis (Owner/Admin) quando a carteira conecta
   useEffect(() => {
     let cancelled = false;
 
@@ -152,7 +170,6 @@ export function App() {
     };
   }, [account]);
 
-  // Verifica se já existe conta conectada na MetaMask e escuta trocas de conta/rede
   useEffect(() => {
     if (!window.ethereum) return;
 
@@ -192,7 +209,6 @@ export function App() {
     };
   }, []);
 
-  // Listeners em tempo real na Factory (EventCreated) e nos contratos filhos
   const eventAddressesKey = useMemo(
     () => events.map((ev) => ev.address.toLowerCase()).sort().join(","),
     [events]
@@ -350,27 +366,39 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="flex min-h-screen flex-col bg-slate-50 transition-colors duration-200 dark:bg-slate-950">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/85">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ufes-600 text-white shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-ufes-500 to-ufes-700 text-white shadow-md shadow-ufes-600/20">
               <Award className="h-6 w-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold tracking-tight text-slate-900">UfesProof</h1>
-                <span className="rounded-full bg-ufes-50 px-2 py-0.5 text-[11px] font-semibold text-ufes-700">
+                <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
+                  UfesProof
+                </h1>
+                <span className="rounded-full bg-ufes-50 px-2 py-0.5 text-[11px] font-semibold text-ufes-700 dark:bg-ufes-500/15 dark:text-ufes-400">
                   Sepolia
                 </span>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Emissão e validação descentralizada de certificados acadêmicos
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"}
+              title={theme === "dark" ? "Mudar para tema claro" : "Mudar para tema escuro"}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-amber-300"
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+
             {account && !isSepolia && (
               <button
                 type="button"
@@ -383,18 +411,21 @@ export function App() {
             )}
 
             {account ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-700/80 dark:bg-slate-800/70">
                 {isAdmin && (
-                  <span className="rounded-full bg-ufes-100 px-2 py-0.5 text-[11px] font-semibold text-ufes-800">
+                  <span className="rounded-full bg-ufes-100 px-2 py-0.5 text-[11px] font-semibold text-ufes-800 dark:bg-ufes-500/20 dark:text-ufes-400">
                     {isOwner ? "Owner / Admin" : "Admin"}
                   </span>
                 )}
                 {isOrganizer && (
-                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
                     Organizador
                   </span>
                 )}
-                <span className="font-mono text-xs font-semibold text-slate-800" title={account}>
+                <span
+                  className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200"
+                  title={account}
+                >
                   {shortenAddress(account)}
                 </span>
               </div>
@@ -403,7 +434,7 @@ export function App() {
                 type="button"
                 disabled={connecting}
                 onClick={() => void handleConnectWallet()}
-                className="inline-flex items-center gap-2 rounded-xl bg-ufes-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-ufes-700 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-ufes-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-ufes-700 disabled:opacity-50 dark:bg-ufes-500 dark:hover:bg-ufes-600"
               >
                 <Wallet className="h-4 w-4" />
                 {connecting ? "Conectando..." : "Conectar MetaMask"}
@@ -418,8 +449,8 @@ export function App() {
             onClick={() => setActiveTab("validate")}
             className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold whitespace-nowrap transition ${
               activeTab === "validate"
-                ? "border-ufes-600 text-ufes-700"
-                : "border-transparent text-slate-600 hover:text-slate-900"
+                ? "border-ufes-600 text-ufes-700 dark:border-ufes-400 dark:text-ufes-400"
+                : "border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
             }`}
           >
             <Search className="h-4 w-4" />
@@ -431,14 +462,14 @@ export function App() {
             onClick={() => setActiveTab("events")}
             className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold whitespace-nowrap transition ${
               activeTab === "events"
-                ? "border-ufes-600 text-ufes-700"
-                : "border-transparent text-slate-600 hover:text-slate-900"
+                ? "border-ufes-600 text-ufes-700 dark:border-ufes-400 dark:text-ufes-400"
+                : "border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
             }`}
           >
             <Activity className="h-4 w-4" />
             Eventos & Feed ao Vivo
             {activities.length > 0 && (
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
                 {activities.length}
               </span>
             )}
@@ -449,8 +480,8 @@ export function App() {
             onClick={() => setActiveTab("panel")}
             className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold whitespace-nowrap transition ${
               activeTab === "panel"
-                ? "border-ufes-600 text-ufes-700"
-                : "border-transparent text-slate-600 hover:text-slate-900"
+                ? "border-ufes-600 text-ufes-700 dark:border-ufes-400 dark:text-ufes-400"
+                : "border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
             }`}
           >
             <Settings className="h-4 w-4" />
@@ -459,17 +490,24 @@ export function App() {
         </nav>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
         {!isFactoryConfigured() && (
-          <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+          <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
             <div>
               <p className="font-semibold">Endereço da Factory não configurado</p>
-              <p className="mt-0.5 text-xs text-amber-900">
-                Copie <code className="rounded bg-amber-100 px-1">frontend/.env.example</code> para{" "}
-                <code className="rounded bg-amber-100 px-1">frontend/.env</code> e preencha{" "}
-                <code className="rounded bg-amber-100 px-1">VITE_FACTORY_ADDRESS</code> com o
-                endereço implantado na Sepolia.
+              <p className="mt-0.5 text-xs text-amber-900 dark:text-amber-300/90">
+                Copie{" "}
+                <code className="rounded bg-amber-100 px-1 dark:bg-amber-500/20">
+                  frontend/.env.example
+                </code>{" "}
+                para{" "}
+                <code className="rounded bg-amber-100 px-1 dark:bg-amber-500/20">frontend/.env</code>{" "}
+                e preencha{" "}
+                <code className="rounded bg-amber-100 px-1 dark:bg-amber-500/20">
+                  VITE_FACTORY_ADDRESS
+                </code>{" "}
+                com o endereço implantado na Sepolia.
               </p>
             </div>
           </div>
@@ -512,7 +550,7 @@ export function App() {
         )}
       </main>
 
-      <footer className="mt-12 border-t border-slate-200 bg-white py-5 text-xs text-slate-500">
+      <footer className="mt-12 border-t border-slate-200 bg-white py-5 text-xs text-slate-500 dark:border-slate-800/80 dark:bg-slate-900/60 dark:text-slate-400">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 sm:px-6">
           <span>UfesProof — Certificados Acadêmicos Descentralizados (Ethereum Sepolia)</span>
           {isFactoryConfigured() && (
@@ -520,7 +558,7 @@ export function App() {
               href={etherscanAddressUrl(FACTORY_ADDRESS)}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 font-mono text-ufes-700 hover:underline"
+              className="inline-flex items-center gap-1 font-mono text-ufes-700 hover:underline dark:text-ufes-400"
             >
               Factory: {shortenAddress(FACTORY_ADDRESS)}
               <ExternalLink className="h-3 w-3" />
