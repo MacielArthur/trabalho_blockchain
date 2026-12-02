@@ -1,0 +1,22 @@
+# Dependências e builds
+node_modules/
+.env
+.env.local
+cache/
+artifacts/
+typechain-types/
+dist/
+
+# Arquivos internos de planejamento, entregas anteriores e ferramentas locais
+forms_entrega_1/
+PLANEJAMENTO.md
+PROMPT_AGENTE.md
+AGENTS.md
+agents.md
+CLAUDE.md
+*.pdf
+.gemini/
+.claude/
+.cursor/
+.agent/
+.vscode/
