@@ -132,8 +132,8 @@ export function ValidateTab({
             Consulta pública diretamente na blockchain Ethereum Sepolia via contrato{" "}
             <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-800 dark:bg-slate-800 dark:text-slate-200">
               CertificateFactory
-            </code>{" "}
-            — não é necessário conectar carteira.
+            </code>
+            . Não é necessário conectar carteira.
           </p>
         </div>
 
@@ -158,7 +158,7 @@ export function ValidateTab({
               )}
               {events.map((ev) => (
                 <option key={ev.address} value={ev.address}>
-                  {ev.name} — {ev.eventDate} ({ev.workloadHours}h) [
+                  {ev.name} · {ev.eventDate} ({ev.workloadHours}h) [
                   {ev.isActive ? "Ativo" : "Encerrado"}]
                 </option>
               ))}
@@ -300,7 +300,7 @@ export function ValidateTab({
                 Participante
               </p>
               <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">
-                {result.exists ? result.recipientName : "—"}
+                {result.exists ? result.recipientName : "-"}
               </p>
               <p
                 className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400"

@@ -2,6 +2,7 @@ import { ethers } from "ethers";
 import CertificateFactoryArtifact from "../abis/CertificateFactory.json";
 import EventCertificateArtifact from "../abis/EventCertificate.json";
 import type {
+  ActivityType,
   CertificateValidation,
   EventSummary,
   IssuedCertificateItem,
@@ -194,6 +195,21 @@ export async function fetchEventCertificates(
   );
 
   return items.reverse();
+}
+
+/**
+ * Chave única de um item do feed. Inclui o participante porque uma única
+ * transação (emissão em lote) gera vários CertificateIssued com o mesmo txHash.
+ * A aba de gestão e os listeners usam a mesma chave, então a mesma ação
+ * não aparece duas vezes no feed.
+ */
+export function activityId(
+  txHash: string | undefined,
+  type: ActivityType,
+  recipient?: string
+): string {
+  const base = txHash ?? `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return recipient ? `${base}-${type}-${recipient.toLowerCase()}` : `${base}-${type}`;
 }
 
 export function shortenAddress(address: string): string {

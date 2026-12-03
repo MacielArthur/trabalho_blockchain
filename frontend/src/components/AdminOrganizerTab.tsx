@@ -17,6 +17,7 @@ import {
   Wallet,
 } from "lucide-react";
 import {
+  activityId,
   etherscanAddressUrl,
   extractErrorMessage,
   fetchEventCertificates,
@@ -262,7 +263,7 @@ export function AdminOrganizerTab({
 
       await onRefreshEvents();
       onRecordActivity({
-        id: `${receipt?.hash ?? Date.now()}-EventCreated`,
+        id: activityId(receipt?.hash, "EventCreated"),
         type: "EventCreated",
         title: `Evento criado: ${eventName.trim()}`,
         description: `Organizador: ${shortenAddress(targetOrganizer)} • ${hours}h`,
@@ -341,7 +342,7 @@ export function AdminOrganizerTab({
 
       await Promise.all([onRefreshEvents(), loadSelectedEventCertificates()]);
       onRecordActivity({
-        id: `${receipt?.hash ?? Date.now()}-CertificateIssued`,
+        id: activityId(receipt?.hash, "CertificateIssued", recipientAddr.trim()),
         type: "CertificateIssued",
         title: `Certificado emitido para ${recipientName.trim()}`,
         description: `${selectedEvent.name} • ${shortenAddress(recipientAddr.trim())}`,
@@ -422,14 +423,19 @@ export function AdminOrganizerTab({
       const receipt = await tx.wait();
 
       await Promise.all([onRefreshEvents(), loadSelectedEventCertificates()]);
-      onRecordActivity({
-        id: `${receipt?.hash ?? Date.now()}-CertificateIssuedBatch`,
-        type: "CertificateIssued",
-        title: `Emissão em lote (${recipients.length} certificados)`,
-        description: `Evento: ${selectedEvent.name}`,
-        eventAddress: selectedEvent.address,
-        txHash: receipt?.hash,
-        timestamp: Math.floor(Date.now() / 1000),
+      // Um item por participante, com a mesma chave usada pelo listener de
+      // CertificateIssued, para o lote aparecer completo e sem duplicatas.
+      const issuedAt = Math.floor(Date.now() / 1000);
+      recipients.forEach((recipient, i) => {
+        onRecordActivity({
+          id: activityId(receipt?.hash, "CertificateIssued", recipient),
+          type: "CertificateIssued",
+          title: `Certificado emitido para ${names[i]}`,
+          description: `${selectedEvent.name} • Lote de ${recipients.length} • ${shortenAddress(recipient)}`,
+          eventAddress: selectedEvent.address,
+          txHash: receipt?.hash,
+          timestamp: issuedAt,
+        });
       });
 
       setBatchText("");
@@ -461,7 +467,7 @@ export function AdminOrganizerTab({
 
       await Promise.all([onRefreshEvents(), loadSelectedEventCertificates()]);
       onRecordActivity({
-        id: `${receipt?.hash ?? Date.now()}-CertificateRevoked`,
+        id: activityId(receipt?.hash, "CertificateRevoked", revokingRecipient),
         type: "CertificateRevoked",
         title: `Certificado revogado (${shortenAddress(revokingRecipient)})`,
         description: `${selectedEvent.name} • Motivo: ${reason}`,
@@ -495,7 +501,7 @@ export function AdminOrganizerTab({
 
       await Promise.all([onRefreshEvents(), loadSelectedEventCertificates()]);
       onRecordActivity({
-        id: `${receipt?.hash ?? Date.now()}-EventClosed`,
+        id: activityId(receipt?.hash, "EventClosed"),
         type: "EventClosed",
         title: `Evento encerrado: ${selectedEvent.name}`,
         description: "Os certificados emitidos agora são permanentes e irrevogáveis.",
@@ -779,7 +785,7 @@ export function AdminOrganizerTab({
                       </p>
                       <p className="mt-1 text-xs text-rose-800 dark:text-rose-300/90">
                         Ao encerrar este evento, não será mais possível emitir novos certificados nem
-                        revogar certificados já emitidos — todos os certificados ativos se tornarão
+                        revogar certificados já emitidos. Todos os certificados ativos se tornarão
                         permanentemente irrevogáveis.
                       </p>
                       <div className="mt-3 flex flex-wrap gap-2">

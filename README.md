@@ -1,4 +1,4 @@
-# UfesProof — Certificados Acadêmicos Descentralizados
+# UfesProof: Certificados Acadêmicos Descentralizados
 
 Aplicação descentralizada (dApp) desenvolvida para a disciplina **INF17402 (Blockchain)** da UFES, voltada à **emissão, gestão e validação pública de certificados de participação em eventos acadêmicos** (palestras, minicursos, seminários e semanas acadêmicas) na rede de teste **Ethereum Sepolia**.
 
@@ -35,7 +35,7 @@ O **UfesProof** registra eventos e certificados diretamente na blockchain Ethere
 
 ### 3. Eventos On-Chain (`events`) e Reação em Tempo Real na UI
 - **Eventos emitidos:** `EventCreated`, `AdminUpdated`, `CertificateIssued`, `CertificateRevoked` e `EventClosed`.
-- **Reação no frontend:** a interface escuta esses eventos via Ethers.js v6, atualizando automaticamente listas e contadores, exibindo notificações (toasts) e alimentando o **Feed de Atividades em Tempo Real** sem recarregar a página.
+- **Reação no frontend:** a interface escuta `EventCreated`, `CertificateIssued`, `CertificateRevoked` e `EventClosed` via Ethers.js v6, atualizando automaticamente listas e contadores, exibindo notificações (toasts) e alimentando o **Feed de Atividades em Tempo Real** sem recarregar a página.
 
 ### 4. Stack Tecnológica
 - **Smart Contracts:** Solidity `0.8.24`, Hardhat, TypeScript, TypeChain, Mocha e Chai.

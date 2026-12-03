@@ -15,6 +15,7 @@ import { EventsFeedTab } from "./components/EventsFeedTab";
 import { ToastContainer } from "./components/ToastContainer";
 import { ValidateTab } from "./components/ValidateTab";
 import {
+  activityId,
   etherscanAddressUrl,
   extractErrorMessage,
   FACTORY_ADDRESS,
@@ -94,11 +95,12 @@ export function App() {
     []
   );
 
-  const recordActivity = useCallback((item: ActivityItem) => {
-    const dedupeKey = item.txHash ? `${item.txHash}-${item.type}` : item.id;
-    if (seenActivityKeysRef.current.has(dedupeKey)) return;
-    seenActivityKeysRef.current.add(dedupeKey);
+  // Retorna false quando o item já está no feed (mesmo id), para não repetir avisos.
+  const recordActivity = useCallback((item: ActivityItem): boolean => {
+    if (seenActivityKeysRef.current.has(item.id)) return false;
+    seenActivityKeysRef.current.add(item.id);
     setActivities((prev) => [item, ...prev].slice(0, 50));
+    return true;
   }, []);
 
   const loadEvents = useCallback(async () => {
@@ -229,8 +231,8 @@ export function App() {
       eventPayload: { log?: { transactionHash?: string } }
     ) => {
       const txHash = eventPayload?.log?.transactionHash;
-      recordActivity({
-        id: `${txHash ?? Date.now()}-EventCreated`,
+      const isNew = recordActivity({
+        id: activityId(txHash, "EventCreated"),
         type: "EventCreated",
         title: `Novo evento: ${name}`,
         description: `Organizador: ${shortenAddress(organizer)} • ${Number(workloadHours)}h`,
@@ -238,7 +240,9 @@ export function App() {
         txHash,
         timestamp: Number(createdAt) || Math.floor(Date.now() / 1000),
       });
-      notify("Novo evento na blockchain", `${name} foi registrado na Factory.`, "info");
+      if (isNew) {
+        notify("Novo evento na blockchain", `${name} foi registrado na Factory.`, "info");
+      }
       void loadEvents();
     };
 
@@ -258,8 +262,8 @@ export function App() {
         eventPayload: { log?: { transactionHash?: string } }
       ) => {
         const txHash = eventPayload?.log?.transactionHash;
-        recordActivity({
-          id: `${txHash ?? Date.now()}-${recipient}-CertificateIssued`,
+        const isNew = recordActivity({
+          id: activityId(txHash, "CertificateIssued", recipient),
           type: "CertificateIssued",
           title: `Certificado emitido para ${recipientName}`,
           description: `Participante: ${shortenAddress(recipient)}`,
@@ -267,11 +271,13 @@ export function App() {
           txHash,
           timestamp: Number(issuedAt) || Math.floor(Date.now() / 1000),
         });
-        notify(
-          "Certificado emitido",
-          `${recipientName} (${shortenAddress(recipient)})`,
-          "success"
-        );
+        if (isNew) {
+          notify(
+            "Certificado emitido",
+            `${recipientName} (${shortenAddress(recipient)})`,
+            "success"
+          );
+        }
         void loadEvents();
       };
 
@@ -283,8 +289,8 @@ export function App() {
         eventPayload: { log?: { transactionHash?: string } }
       ) => {
         const txHash = eventPayload?.log?.transactionHash;
-        recordActivity({
-          id: `${txHash ?? Date.now()}-${recipient}-CertificateRevoked`,
+        const isNew = recordActivity({
+          id: activityId(txHash, "CertificateRevoked", recipient),
           type: "CertificateRevoked",
           title: `Certificado revogado (${shortenAddress(recipient)})`,
           description: reason ? `Motivo: ${reason}` : "Revogado pelo organizador",
@@ -292,7 +298,9 @@ export function App() {
           txHash,
           timestamp: Number(revokedAt) || Math.floor(Date.now() / 1000),
         });
-        notify("Certificado revogado", `Carteira ${shortenAddress(recipient)}`, "warning");
+        if (isNew) {
+          notify("Certificado revogado", `Carteira ${shortenAddress(recipient)}`, "warning");
+        }
         void loadEvents();
       };
 
@@ -302,8 +310,8 @@ export function App() {
         eventPayload: { log?: { transactionHash?: string } }
       ) => {
         const txHash = eventPayload?.log?.transactionHash;
-        recordActivity({
-          id: `${txHash ?? Date.now()}-EventClosed`,
+        const isNew = recordActivity({
+          id: activityId(txHash, "EventClosed"),
           type: "EventClosed",
           title: `Evento encerrado (${shortenAddress(eventAddress)})`,
           description: "Certificados ativos passaram a ser irrevogáveis.",
@@ -311,7 +319,9 @@ export function App() {
           txHash,
           timestamp: Number(closedAt) || Math.floor(Date.now() / 1000),
         });
-        notify("Evento encerrado", `Contrato ${shortenAddress(eventAddress)}`, "info");
+        if (isNew) {
+          notify("Evento encerrado", `Contrato ${shortenAddress(eventAddress)}`, "info");
+        }
         void loadEvents();
       };
 
@@ -552,7 +562,7 @@ export function App() {
 
       <footer className="mt-12 border-t border-slate-200 bg-white py-5 text-xs text-slate-500 dark:border-slate-800/80 dark:bg-slate-900/60 dark:text-slate-400">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 sm:px-6">
-          <span>UfesProof — Certificados Acadêmicos Descentralizados (Ethereum Sepolia)</span>
+          <span>UfesProof: Certificados Acadêmicos Descentralizados (Ethereum Sepolia)</span>
           {isFactoryConfigured() && (
             <a
               href={etherscanAddressUrl(FACTORY_ADDRESS)}
