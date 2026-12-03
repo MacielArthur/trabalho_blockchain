@@ -4,12 +4,12 @@ Aplicação descentralizada (dApp) desenvolvida para a disciplina **INF17402 (Bl
 
 ---
 
-## Informações da Entrega (Preencher após o Deploy)
+## Informações da Entrega
 
-- **Autores (Dupla):** `<Nome Integrante 1>` e `<Nome Integrante 2>`
-- **Endereço da `CertificateFactory` na Sepolia:** `<0x...>`
-- **Link no Sepolia Etherscan:** `https://sepolia.etherscan.io/address/<0x...>`
-- **URL Pública da dApp (Vercel / Netlify):** `https://<sua-url>.vercel.app`
+- **Autores (Dupla):** Arthur Maciel e Pedro Bravim
+- **Endereço da `CertificateFactory` na Sepolia:** `0x6201f136419ECF3EAe795979AFeD4aE3A646566d`
+- **Link no Sepolia Etherscan:** https://sepolia.etherscan.io/address/0x6201f136419ECF3EAe795979AFeD4aE3A646566d
+- **URL Pública da dApp (Vercel):** https://trabalho-blockchain.vercel.app
 
 ---
 
